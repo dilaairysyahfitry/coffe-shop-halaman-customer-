@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer - Cafe Shop</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        body { background: #f8f9fa; color: #333; display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: #4a3728; color: white; padding: 20px; text-align: center; position: sticky; top: 0; z-index: 100; }
+        .container { display: flex; max-width: 1200px; width: 100%; margin: 20px auto; padding: 0 20px; gap: 20px; flex-wrap: wrap; }
+        
+        /* Menu */
+        .menu-section { flex: 2; min-width: 300px; }
+        .categories { display: flex; gap: 10px; margin-bottom: 20px; }
+        .category-btn { background: #e9ecef; border: none; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-weight: 500; }
+        .category-btn.active { background: #c29b74; color: white; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .menu-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+        .menu-img { width: 100%; height: 140px; background: #e9ecef; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .menu-info { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .add-btn { background: #4a3728; color: white; border: none; width: 100%; padding: 8px; border-radius: 6px; cursor: pointer; }
+
+        /* Cart & Status */
+        .cart-section { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 20px; }
+        .cart-box, .status-box { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .cart-items { max-height: 200px; overflow-y: auto; margin-bottom: 15px; }
+        .cart-item { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .qty-btn { background: #e9ecef; border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; }
+        .form-group { margin-bottom: 12px; }
+        .form-control { width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 6px; }
+        .checkout-btn { background: #28a745; color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 15px; }
+        
+        /* Live Status Monitor */
+        .live-status { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8f9fa; border-radius: 6px; margin-top: 10px; font-size: 0.9rem; border-left: 4px solid #4a3728; }
+        .status-badge { padding: 3px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .status-badge.pending { background: #fff3cd; color: #856404; }
+        .status-badge.memasak { background: #cce5ff; color: #004085; }
+        .status-badge.selesai { background: #d4edda; color: #155724; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; max-width: 400px; width: 90%; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>☕ Kopi Nusantara Cafe</h1>
+        <p style="font-size: 0.85rem; opacity: 0.8;">Halaman Pelanggan</p>
+    </header>
+
+    <div class="container">
+        <div class="menu-section">
+            <div class="categories">
+                <button class="category-btn active" onclick="filterMenu('Semua')">Semua</button>
+                <button class="category-btn" onclick="filterMenu('Kopi')">Kopi</button>
+                <button class="category-btn" onclick="filterMenu('Non-Kopi')">Non-Kopi</button>
+                <button class="category-btn" onclick="filterMenu('Makanan')">Makanan</button>
+            </div>
+            <div class="menu-grid" id="menuGrid"></div>
+        </div>
+
+        <div class="cart-section">
+            <div class="cart-box">
+                <h3 style="margin-bottom: 15px;">Keranjang Belanja</h3>
+                <div class="cart-items" id="cartItems">
+                    <p style="color:#888; text-align:center;">Keranjang kosong.</p>
+                </div>
+                <div class="form-group">
+                    <select class="form-control" id="orderType" onchange="document.getElementById('tableGroup').style.display = this.value === 'Dine-In' ? 'block' : 'none'">
+                        <option value="Dine-In">Dine-In (Makan di Sini)</option>
+                        <option value="Takeaway">Takeaway</option>
+                    </select>
+                </div>
+                <div class="form-group" id="tableGroup">
+                    <input type="number" class="form-control" id="tableNumber" placeholder="Nomor Meja">
+                </div>
+                <div class="form-group">
+                    <input type="text" class="form-control" id="customerName" placeholder="Nama Anda">
+                </div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:15px;">
+                    <span>Total:</span><span id="cartTotal">Rp 0</span>
+                </div>
+                <button class="checkout-btn" id="checkoutBtn" onclick="processCheckout()" disabled>Kirim Pesanan ke Kasir</button>
+            </div>
+
+            <div class="status-box">
+                <h3 style="margin-bottom: 10px;">Tracking Pesanan Saya</h3>
+                <div id="trackArea"><p style="color:#888; font-size:0.9rem;">Belum ada pesanan aktif.</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="receiptModal">
+        <div class="modal-content">
+            <h2 style="color:#28a745; margin-bottom:10px;">✓ Terkirim!</h2>
+            <p style="font-size:0.9rem; margin-bottom:15px;">Pesanan Anda langsung masuk ke komputer Admin/Dapur.</p>
+            <button style="background:#4a3728; color:white; border:none; padding:10px; width:100%; border-radius:6px; cursor:pointer;" onclick="closeModal()">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        let currentCart = [];
+        let myLastOrderId = null;
+
+        function getMenu() {
+            return JSON.parse(localStorage.getItem('cafeMenu')) || [
+                { id: 1, name: "Espresso", price: 15000, category: "Kopi", icon: "☕" },
+                { id: 2, name: "Kopi Susu Aren", price: 22000, category: "Kopi", icon: "🥤" },
+                { id: 3, name: "Matcha Latte", price: 24000, category: "Non-Kopi", icon: "🍵" },
+                { id: 4, name: "Croissant", price: 18000, category: "Makanan", icon: "🥐" }
+            ];
+        }
+
+        function renderMenu() {
+            const grid = document.getElementById('menuGrid');
+            grid.innerHTML = '';
+            getMenu().forEach(item => {
+                grid.innerHTML += `
+                    <div class="menu-card">
+                        <div class="menu-img">${item.icon}</div>
+                        <div class="menu-info">
+                            <div><strong>${item.name}</strong><br><span style="color:#c29b74; font-weight:700;">Rp ${item.price.toLocaleString('id-ID')}</span></div>
+                            <button class="add-btn" onclick="addToCart(${item.id})" style="margin-top:10px;">Tambah</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function addToCart(id) {
+            const product = getMenu().find(p => p.id === id);
+            const exist = currentCart.find(item => item.id === id);
+            if(exist) { exist.qty++; } else { currentCart.push({ ...product, qty: 1 }); }
+            updateCart();
+        }
+
+        function changeQty(id, change) {
+            const item = currentCart.find(i => i.id === id);
+            if(item) {
+                item.qty += change;
+                if(item.qty <= 0) currentCart = currentCart.filter(i => i.id !== id);
+            }
+            updateCart();
+        }
+
+        function updateCart() {
+            const container = document.getElementById('cartItems');
+            let total = 0;
+            if(currentCart.length === 0) {
+                container.innerHTML = '<p style="color:#888; text-align:center;">Keranjang kosong.</p>';
+                document.getElementById('checkoutBtn').disabled = true;
+                document.getElementById('cartTotal').innerText = "Rp 0";
+                return;
+            }
+            container.innerHTML = '';
+            currentCart.forEach(item => {
+                total += (item.price * item.qty);
+                container.innerHTML += `
+                    <div class="cart-item">
+                        <div>opacity:0.9; <strong>${item.name}</strong> (x${item.qty})</div>
+                        <div>
+                            <button class="qty-btn" onclick="changeQty(${item.id}, -1)">-</button>
+                            <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('cartTotal').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+            document.getElementById('checkoutBtn').disabled = false;
+        }
+
+        function processCheckout() {
+            const name = document.getElementById('customerName').value;
+            if(!name) return alert("Isi nama terlebih dahulu!");
+            
+            let orders = JSON.parse(localStorage.getItem('cafeOrders')) || [];
+            myLastOrderId = 'ORD-' + Date.now();
+            
+            const newOrder = {
+                id: myLastOrderId,
+                customer: name,
+                type: document.getElementById('orderType').value,
+                table: document.getElementById('tableNumber').value || '-',
+                items: currentCart,
+                total: currentCart.reduce((sum, i) => sum + (i.price * i.qty), 0),
+                status: 'Pending',
+                time: new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'})
+            };
+
+            orders.push(newOrder);
+            localStorage.setItem('cafeOrders', JSON.stringify(orders));
+            document.getElementById('receiptModal').style.display = 'flex';
+            checkMyOrderStatus();
+        }
+
+        function checkMyOrderStatus() {
+            if(!myLastOrderId) return;
+            const orders = JSON.parse(localStorage.getItem('cafeOrders')) || [];
+            const myOrder = orders.find(o => o.id === myLastOrderId);
+            
+            if(myOrder) {
+                let badgeClass = myOrder.status.toLowerCase();
+                document.getElementById('trackArea').innerHTML = `
+                    <div class="live-status">
+                        <div>
+                            <strong>${myOrder.id}</strong><br>
+                            <small>${myOrder.customer} - Meja ${myOrder.table}</small>
+                        </div>
+                        <span class="status-badge ${badgeClass}">${myOrder.status}</span>
+                    </div>
+                `;
+            }
+        }
+
+        function closeModal() {
+            currentCart = [];
+            document.getElementById('customerName').value = '';
+            document.getElementById('tableNumber').value = '';
+            updateCart();
+            document.getElementById('receiptModal').style.display = 'none';
+        }
+
+        // KUNCI KONEKSI: Mendengarkan perubahan status dari halaman Admin secara live
+        window.addEventListener('storage', (e) => {
+            if(e.key === 'cafeOrders') {
+                checkMyOrderStatus();
+            }
+            if(e.key === 'cafeMenu') {
+                renderMenu();
+            }
+        });
+
+        if(!localStorage.getItem('cafeMenu')) localStorage.setItem('cafeMenu', JSON.stringify(getMenu()));
+        renderMenu();
+    </script>
+</body>
+</html>
